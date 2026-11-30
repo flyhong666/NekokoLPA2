@@ -4,6 +4,27 @@ All notable changes to NekokoLPA2 will be documented in this file.
 
 ## [Unreleased]
 
+## [2.8.2+611] - 2026-11-29
+
+### Fixed
+- Store builds can fetch authentication keys for supported eSIM cards.
+
+## [2.8.1+610] - 2026-11-29
+
+### Fixed
+- Xesim X7: a card renamed with letters A–F in its six-character suffix is still recognised as an Xesim card, so it can connect and be renamed back (#68).
+- Xesim X7: right after a rename, connect with the name the card now advertises instead of the old one, which made authentication fail even with the correct password (#68).
+
+## [2.8.0+609] - 2026-11-29
+
+### Added
+- Xesim X7 Bluetooth eSIM cards (#66), driven like 9eSIM cards, including rename and password change. The card's six-digit Bluetooth password is issued by Xesim and is not printed on the card.
+- Hide everything: the eye button now cycles through showing all, masking as configured, and hiding the EID, ICCID, phone number and balance completely (#65).
+
+### Changed
+- Redaction settings: turning a segment on now masks it, and existing choices are converted on first launch. By default the ICCID shows its first 8 digits and the EID its first 8 and last 2 (#65).
+- The profile card masks the last 6 digits of the phone number and the whole balance while the eye is set to mask (#65).
+
 ## [2.7.0+608] - 2026-11-24
 
 ### Added
