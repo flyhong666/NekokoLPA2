@@ -28,6 +28,7 @@ import '../plugins/plugin_manager.dart';
 import '../logic/download_checks.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/restriction_notice.dart';
+import '../utils/bidi.dart';
 
 class BatchDownloadItem {
   final String lpa;
@@ -461,7 +462,7 @@ class _BatchDownloadPageState extends State<BatchDownloadPage> {
           'Executed-Success',
           authClientResponse,
         );
-        await _acceptRestrictions(ac, txnId, metadata, channel, authServerResp);
+        await _acceptRestrictions(ac, txnId, metadata, channel);
         return _AuthResult(session, initialFree, authBefore, info1Bytes);
       } else {
         throw Exception("No profile metadata returned.");
@@ -471,45 +472,32 @@ class _BatchDownloadPageState extends State<BatchDownloadPage> {
     }
   }
 
-  /// Checks the profile's policy rules and asks the user to accept them.
-  /// Ends the session and throws when either says no.
+  /// Asks the user to accept the profile's policy rules. Ends the session and
+  /// throws when they do not.
   Future<void> _acceptRestrictions(
     ActivationCode ac,
     String transactionId,
     StoreMetadataRequest metadata,
     Channel channel,
-    AuthenticateResponseOk card,
   ) async {
-    Future<void> cancel(CancelSessionReason reason) => cancelDownloadSession(
+    final restrictions = ProfileRestrictions.of(metadata);
+    if (!restrictions.any) return;
+    final accepted =
+        mounted &&
+        await confirmRestrictions(
+          context,
+          restrictions,
+          profileName: metadata.profileName,
+        );
+    if (accepted) return;
+    await cancelDownloadSession(
       manager: widget.profileManager,
       channel: channel,
       smdpAddress: ac.smdpAddress,
       transactionId: transactionId,
-      reason: reason,
+      reason: CancelSessionReason.endUserRejection,
     );
-    try {
-      final restrictions = await checkProfilePolicy(
-        manager: widget.profileManager,
-        channel: channel,
-        metadata: metadata,
-        forbidden: card.euiccSigned1?.euiccInfo2?.forbiddenProfilePolicyRules,
-      );
-      if (!restrictions.any) return;
-      final accepted =
-          mounted &&
-          await confirmRestrictions(
-            context,
-            restrictions,
-            profileName: metadata.profileName,
-          );
-      if (!accepted) {
-        await cancel(CancelSessionReason.endUserRejection);
-        throw RestrictionsDeclinedException(restrictions);
-      }
-    } on ProfileNotAllowedException {
-      await cancel(CancelSessionReason.pprNotAllowed);
-      rethrow;
-    }
+    throw RestrictionsDeclinedException(restrictions);
   }
 
   Future<_InstallResult> _install(
@@ -830,7 +818,7 @@ class _BatchDownloadPageState extends State<BatchDownloadPage> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
-                      "${l10n.remainingSpace}: ${SizeFormatter.format(_remainingSpace!)}",
+                      "${l10n.remainingSpace}: ${isolateLtr(context, SizeFormatter.format(_remainingSpace!))}",
                       style: TextStyle(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.bold,
@@ -847,7 +835,7 @@ class _BatchDownloadPageState extends State<BatchDownloadPage> {
                         Row(
                           children: [
                             Text(
-                              "${l10n.estimatedDownloadSize}: ${SizeFormatter.format(_totalPredictedSize)}",
+                              "${l10n.estimatedDownloadSize}: ${isolateLtr(context, SizeFormatter.format(_totalPredictedSize))}",
                               style: TextStyle(
                                 color: theme.colorScheme.onSurface.withValues(
                                   alpha: 0.6,
@@ -1117,8 +1105,11 @@ class _BatchDownloadPageState extends State<BatchDownloadPage> {
                                       DataCell(
                                         Text(
                                           item.iccid != null
-                                              ? ProfileRedaction.redactIccid(
-                                                  item.iccid!,
+                                              ? isolateLtr(
+                                                  context,
+                                                  ProfileRedaction.redactIccid(
+                                                    item.iccid!,
+                                                  ),
                                                 )
                                               : '-',
                                         ),
@@ -1126,7 +1117,12 @@ class _BatchDownloadPageState extends State<BatchDownloadPage> {
                                       DataCell(
                                         Text(
                                           item.size != null
-                                              ? SizeFormatter.format(item.size!)
+                                              ? isolateLtr(
+                                                  context,
+                                                  SizeFormatter.format(
+                                                    item.size!,
+                                                  ),
+                                                )
                                               : '-',
                                         ),
                                       ),
