@@ -1,6 +1,6 @@
-![NekokoLPA 2 — cross-platform eSIM manager](docs/assets/readme-banner.png)
+![NLPA Pro — cross-platform eSIM manager](docs/assets/readme-banner.png)
 
-# NekokoLPA 2
+# NLPA Pro
 
 [![GitHub downloads](https://img.shields.io/github/downloads/iebb/NekokoLPA2/total?logo=github&label=downloads&color=2563eb)](https://github.com/iebb/NekokoLPA2/releases)
 [![MIT license](https://img.shields.io/badge/license-MIT-16845b)](LICENSE)
@@ -112,7 +112,8 @@ Use Chrome for local web development. Build each desktop app on its target OS.
 
 ### Android Community
 
-Install JDK 17, the Android SDK and NDK, and Rust 1.89 or later.
+Install JDK 17, the Android SDK and NDK, Rust 1.89 or later, and Go 1.26.3 or later.
+Gradle builds the Rust and Go parts.
 
 ```sh
 # Run on a device

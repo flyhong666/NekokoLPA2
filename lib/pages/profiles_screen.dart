@@ -74,6 +74,7 @@ import '../widgets/profiles_screen/error_state.dart';
 import '../widgets/profiles_screen/profiles_header.dart';
 import '../services/deep_link_service.dart';
 import '../widgets/log_console.dart';
+import '../config.dart';
 import '../vowifi/vowifi_page.dart';
 import '../vowifi/vowifi_service.dart';
 import '../vowifi/session_owner.dart';
@@ -539,9 +540,12 @@ class _ProfilesScreenState extends State<ProfilesScreen>
   }
 
   void _openVoWifi() {
+    if (kIsLite) return;
     final active = VoWifiSessionOwner.instance.activeService;
     final reader = active?.reader ?? _selectedReader;
-    if (!PlatformX.isIOS || reader == null || !VoWifiService.supports(reader)) {
+    if (!VoWifiService.available ||
+        reader == null ||
+        !VoWifiService.supports(reader)) {
       return;
     }
     String? iccid;
@@ -2117,7 +2121,8 @@ class _ProfilesScreenState extends State<ProfilesScreen>
 
     // Define all actions in order (right to left folding priority)
     final allActions = <Map<String, dynamic>>[
-      if (PlatformX.isIOS &&
+      if (!kIsLite &&
+          VoWifiService.available &&
           (_voWifiOwnsReader || VoWifiService.supports(_selectedReader)))
         {
           'icon': Icons.wifi_calling_3,
@@ -2586,23 +2591,25 @@ class _ProfilesScreenState extends State<ProfilesScreen>
             clearError: true,
           );
         });
-        unawaited(
-          NotificationService().processPendingNotifications(
-            _manager,
-            null,
-            readerName: reader.id,
-            autoSendInstall: true,
-            autoRemoveInstall: false,
-            autoSendEnable: true,
-            autoRemoveEnable: false,
-            deleteWithoutSendingEnable: false,
-            autoSendDisable: true,
-            autoRemoveDisable: false,
-            deleteWithoutSendingDisable: false,
-            autoSendDelete: false,
-            autoRemoveDelete: false,
-          ),
-        );
+        if (AppSettings().notifHalAfterSwitch) {
+          unawaited(
+            NotificationService().processPendingNotifications(
+              _manager,
+              null,
+              readerName: reader.id,
+              autoSendInstall: true,
+              autoRemoveInstall: false,
+              autoSendEnable: AppSettings().notifHalSendEnable,
+              autoRemoveEnable: false,
+              deleteWithoutSendingEnable: false,
+              autoSendDisable: AppSettings().notifHalSendDisable,
+              autoRemoveDisable: false,
+              deleteWithoutSendingDisable: false,
+              autoSendDelete: false,
+              autoRemoveDelete: false,
+            ),
+          );
+        }
         if (mounted) {
           ScaffoldMessenger.of(
             context,
@@ -3252,10 +3259,10 @@ class _ProfilesScreenState extends State<ProfilesScreen>
             null,
             autoSendInstall: true,
             autoRemoveInstall: false,
-            autoSendEnable: true,
+            autoSendEnable: AppSettings().notifHalSendEnable,
             autoRemoveEnable: false,
             deleteWithoutSendingEnable: false,
-            autoSendDisable: true,
+            autoSendDisable: AppSettings().notifHalSendDisable,
             autoRemoveDisable: false,
             deleteWithoutSendingDisable: false,
             autoSendDelete: true,
@@ -3390,7 +3397,7 @@ class _ProfilesScreenState extends State<ProfilesScreen>
           icon: Icons.copy_outlined,
           value: 'copy_iccid',
         ),
-        if (profile.profileClass == 2)
+        if (!kIsLite && profile.profileClass == 2)
           AdaptiveContextMenuItem(
             label: AppLocalizations.of(context)!.transferTitle,
             icon: Icons.swap_horiz_rounded,
@@ -3425,6 +3432,7 @@ class _ProfilesScreenState extends State<ProfilesScreen>
   /// Launches the TS.43 carrier-managed transfer wizard for [profile] and
   /// refreshes the profile list afterwards.
   Future<void> _handleTransfer(EuiccProfile profile) async {
+    if (kIsLite) return;
     if (_rejectVoWifiConflict()) return;
     final reader = _selectedReader;
     if (reader == null) return;
